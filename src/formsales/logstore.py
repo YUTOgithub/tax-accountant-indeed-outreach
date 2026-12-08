@@ -4,7 +4,7 @@ import csv
 from pathlib import Path
 
 HEADERS = [
-    "会社名", "所在地", "公式URL", "メール", "フォームURL", "連絡手段",
+    "会社名", "所在地", "公式URL", "求人URL", "メール", "フォームURL", "連絡手段",
     "お断り有無", "規約ページURL", "規約確認", "備考", "取得日時",
 ]
 HUMAN_COLS = ("規約確認",)  # 人が編集する列。自動更新で上書きしない
@@ -36,22 +36,26 @@ def merge_rows(existing: list[dict], new: list[dict]) -> list[dict]:
 
 
 class LocalCsvLog:
-    """Sheets 未設定時の代替ログ（out/contacts.csv）。"""
+    """Sheets 未設定時の代替ログ。地域ごとに out/<地域>.csv へ保存する。"""
 
-    def __init__(self, path: Path):
-        self.path = path
-        self.location = str(path)
+    def __init__(self, out_dir: Path):
+        self.out_dir = out_dir
+        self.location = str(out_dir)
 
-    def read_all(self) -> list[dict]:
-        if not self.path.exists():
+    def _path(self, region: str) -> Path:
+        return self.out_dir / f"{region}.csv"
+
+    def read_all(self, region: str) -> list[dict]:
+        p = self._path(region)
+        if not p.exists():
             return []
-        with self.path.open(encoding="utf-8-sig", newline="") as f:
+        with p.open(encoding="utf-8-sig", newline="") as f:
             return list(csv.DictReader(f))
 
-    def upsert(self, rows: list[dict]) -> None:
-        table = merge_rows(self.read_all(), rows)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("w", encoding="utf-8-sig", newline="") as f:
+    def upsert(self, region: str, rows: list[dict]) -> None:
+        table = merge_rows(self.read_all(region), rows)
+        self.out_dir.mkdir(parents=True, exist_ok=True)
+        with self._path(region).open("w", encoding="utf-8-sig", newline="") as f:
             w = csv.DictWriter(f, fieldnames=HEADERS)
             w.writeheader()
             w.writerows(table)

@@ -1,6 +1,6 @@
 {
   "project": "tax-accountant-indeed-outreach",
-  "version": "0.2",
+  "version": "0.3",
   "mode": "dry_run",
   "daily_limit": {
     "initial": 50,
@@ -59,10 +59,12 @@
   "log": {
     "storage": "google_sheets",
     "title": "税理士事務所 連絡先リスト（Indeed）",
+    "layout": "1スプレッドシート・地域ごとのタブ",
     "fields": [
       "会社名",
       "所在地",
       "公式URL",
+      "求人URL",
       "メール",
       "フォームURL",
       "連絡手段",

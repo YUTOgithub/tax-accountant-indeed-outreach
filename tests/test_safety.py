@@ -82,3 +82,13 @@ def test_state_roundtrip(tmp_path):
     s.save()
     s2 = State.load(tmp_path / "s.json")
     assert s2.first_run == "2026-01-01" and "x.jp" in s2.blocked
+
+
+def test_local_log_is_split_by_region(tmp_path):
+    from formsales.logstore import LocalCsvLog
+    lg = LocalCsvLog(tmp_path)
+    lg.upsert("北海道", [{"会社名": "A", "所在地": "札幌", "公式URL": "https://a.jp/"}])
+    lg.upsert("東京", [{"会社名": "B", "所在地": "千代田"}])
+    assert [r["会社名"] for r in lg.read_all("北海道")] == ["A"]
+    assert [r["会社名"] for r in lg.read_all("東京")] == ["B"]
+    assert (tmp_path / "北海道.csv").exists() and (tmp_path / "東京.csv").exists()
