@@ -21,6 +21,8 @@ class State:
         self.done: set[str] = set(d.get("done", []))
         self.query_cursor: int = d.get("query_cursor", 0)
         self.sheet_id: str | None = d.get("sheet_id")
+        self.region_cursor: int = d.get("region_cursor", 0)
+        self.done_leads: set[str] = set(d.get("done_leads", []))
 
     @classmethod
     def load(cls, path: Path) -> "State":
@@ -34,7 +36,8 @@ class State:
             "first_run": self.first_run, "live_sent": self.live_sent,
             "domain_last": self.domain_last, "blocked": sorted(self.blocked),
             "done": sorted(self.done), "query_cursor": self.query_cursor,
-            "sheet_id": self.sheet_id,
+            "sheet_id": self.sheet_id, "region_cursor": self.region_cursor,
+            "done_leads": sorted(self.done_leads),
         }
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

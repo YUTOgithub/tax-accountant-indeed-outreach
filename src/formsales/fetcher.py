@@ -50,6 +50,14 @@ class SiteFetcher:
         rp = self._robots[origin]
         return True if rp is None else rp.can_fetch(self.cfg.http.user_agent, url)
 
+    def crawl_delay(self, url: str) -> float:
+        """robots.txt の Crawl-delay（指定なしは 0）。"""
+        self.allowed(url)
+        p = urlparse(url)
+        rp = self._robots.get(f"{p.scheme}://{p.netloc}")
+        d = rp.crawl_delay(self.cfg.http.user_agent) if rp else None
+        return float(d or 0)
+
     def get(self, url: str) -> Page:
         if not self.allowed(url):
             raise RobotsDisallowed(url)

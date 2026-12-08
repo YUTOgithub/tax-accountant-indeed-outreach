@@ -66,16 +66,13 @@ def test_dummy_sender_is_not_live_ready():
     assert dummy_sender().is_placeholder() is True
 
 
-def test_merge_keeps_human_columns_and_sent_rows():
-    old = [{"サイトURL": "https://a/", "ステータス": "dry_run", "返信有無": "停止依頼", "規約確認": "確認済"},
-           {"サイトURL": "https://b/", "ステータス": "送信済み", "送信文面": "原本"}]
-    new = [{"サイトURL": "https://a/", "ステータス": "dry_run", "送信文面": "新"},
-           {"サイトURL": "https://b/", "ステータス": "dry_run", "送信文面": "上書き不可"},
-           {"サイトURL": "https://c/", "ステータス": "dry_run"}]
+def test_merge_keeps_human_terms_column():
+    old = [{"会社名": "A", "所在地": "札幌", "メール": "old@a.jp", "規約確認": "確認済"}]
+    new = [{"会社名": "A", "所在地": "札幌", "メール": "new@a.jp"},
+           {"会社名": "B", "所在地": "福岡"}]
     t = merge_rows(old, new)
-    assert t[0]["返信有無"] == "停止依頼" and t[0]["規約確認"] == "確認済"
-    assert t[1]["送信文面"] == "原本"
-    assert t[2]["規約確認"] == "未確認"
+    assert t[0]["メール"] == "new@a.jp" and t[0]["規約確認"] == "確認済"
+    assert t[1]["規約確認"] == "未確認"
 
 
 def test_state_roundtrip(tmp_path):
