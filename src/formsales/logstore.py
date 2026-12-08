@@ -3,41 +3,40 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
-# 要件の8列 + dry_run確認用の追加列
 HEADERS = [
-    "会社名", "サイトURL", "フォームURL", "送信日時", "ステータス", "送信文面", "返信有無", "規約確認",
-    "所在地", "送信予定時刻", "備考",
+    "会社名", "所在地", "公式URL", "メール", "フォームURL", "連絡手段",
+    "お断り有無", "規約ページURL", "規約確認", "備考", "取得日時",
 ]
-HUMAN_COLS = ("返信有無", "規約確認")  # 人が編集する列。自動更新で上書きしない
-STATUSES = ("dry_run", "送信済み", "スキップ", "停止")
+HUMAN_COLS = ("規約確認",)  # 人が編集する列。自動更新で上書きしない
 TERMS_VALUES = ("未確認", "確認済", "NG")
 
 
+def row_key(r: dict) -> str:
+    return f'{r.get("会社名", "")}|{r.get("所在地", "")}'
+
+
 def merge_rows(existing: list[dict], new: list[dict]) -> list[dict]:
-    """サイトURLをキーに upsert。人手の列は保持し、送信済み行は変更しない。"""
+    """会社名＋所在地をキーに upsert。人手の列（規約確認）は保持する。"""
     table = [dict(r) for r in existing]
-    index = {r.get("サイトURL"): i for i, r in enumerate(table)}
+    index = {row_key(r): i for i, r in enumerate(table)}
     for row in new:
         row = {h: row.get(h, "") for h in HEADERS}
-        i = index.get(row["サイトURL"])
-        if i is None:
-            row["規約確認"] = row["規約確認"] or "未確認"
-            index[row["サイトURL"]] = len(table)
-            table.append(row)
-            continue
-        cur = table[i]
-        if cur.get("ステータス") == "送信済み":
-            continue
-        for h in HEADERS:
-            if h in HUMAN_COLS and cur.get(h):
-                row[h] = cur[h]
+        i = index.get(row_key(row))
+        if i is not None:
+            for h in HUMAN_COLS:
+                if table[i].get(h):
+                    row[h] = table[i][h]
         row["規約確認"] = row["規約確認"] or "未確認"
-        table[i] = row
+        if i is None:
+            index[row_key(row)] = len(table)
+            table.append(row)
+        else:
+            table[i] = row
     return table
 
 
 class LocalCsvLog:
-    """Sheets 未設定時の代替ログ（out/log.csv）。"""
+    """Sheets 未設定時の代替ログ（out/contacts.csv）。"""
 
     def __init__(self, path: Path):
         self.path = path

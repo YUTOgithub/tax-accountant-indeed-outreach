@@ -66,8 +66,15 @@ class Log(BaseModel):
 
 
 class ListSource(BaseModel):
-    type: str = "TBD"
-    status: str = "TBD"
+    type: str = "indeed_csv"
+    dir: str = "input/indeed"
+    per_region: int = 10
+    note: str = ""
+
+
+class Crawl(BaseModel):
+    request_delay_sec: SendDelay = SendDelay(min=2, max=5)
+    max_contact_pages: int = 2
 
 
 class AppConfig(BaseModel):
@@ -79,6 +86,8 @@ class AppConfig(BaseModel):
     send_delay_sec: SendDelay = SendDelay()
     target: Target = Target()
     list_source: ListSource = ListSource()
+    regions: list[str] = Field(default_factory=lambda: ["北海道", "東京", "大阪", "中国地方", "福岡"])
+    crawl: Crawl = Crawl()
     sender: Sender = Sender()
     guardrails: Guardrails = Guardrails()
     http: Http = Http()
