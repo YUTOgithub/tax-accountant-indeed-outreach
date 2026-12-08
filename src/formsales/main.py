@@ -25,10 +25,10 @@ def open_log(cfg, state: State):
     path = ROOT / creds  # 絶対パスならそのまま
     if creds and path.exists():
         from .sheets import SheetsLog
-        return SheetsLog(str(path), cfg.log.title, state,
+        return SheetsLog(str(path), cfg.log.title, state, regions=cfg.regions,
                          sheet_id=os.environ.get("SHEET_ID") or None,
                          share_with=os.environ.get("SHARE_WITH_EMAIL") or None)
-    return LocalCsvLog(ROOT / "out" / "contacts.csv")
+    return LocalCsvLog(ROOT / "out")
 
 
 def collect(args) -> int:
@@ -58,7 +58,7 @@ def collect(args) -> int:
             print(f"【停止】{e.reason}。ここまでの結果を保存します。")
             code = 3
         if log and rows:
-            log.upsert(rows)
+            log.upsert(region, rows)
         if code:
             state.save()
             break

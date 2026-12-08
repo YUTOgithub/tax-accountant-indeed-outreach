@@ -41,7 +41,7 @@ class ContactResult:
 
     def to_row(self, fetched_at: str) -> dict:
         return {
-            "会社名": self.lead.name, "所在地": self.lead.address, "公式URL": self.lead.site_url,
+            "会社名": self.lead.name, "所在地": self.lead.address, "公式URL": self.lead.site_url, "求人URL": self.lead.job_url,
             "メール": " ".join(self.emails), "フォームURL": self.form_url, "連絡手段": self.method,
             "お断り有無": f"あり（{self.refusal}）" if self.refusal else "なし",
             "規約ページURL": self.terms_url, "規約確認": "",
