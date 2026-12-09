@@ -21,3 +21,15 @@ def test_status_and_empty_region_stops(tmp_path, capsys):
     # 北海道のリストが無いので何もせず止まる（地域は進めない）
     assert main(["--state", st, "--input", str(inp), "collect", "--no-log"]) == 0
     assert "北海道で10件リストを作って" in capsys.readouterr().out
+
+
+def test_cursor_and_done_come_from_the_log(tmp_path):
+    from formsales.config import ROOT, load_config
+    from formsales.logstore import LocalCsvLog
+    from formsales.main import _done_from_log, _next_region_index
+    cfg = load_config(ROOT / "config" / "config.json")
+    log = LocalCsvLog(tmp_path)
+    log.upsert("北海道", [{"会社名": "A", "所在地": "札幌", "取得日時": "2026-12-01 10:00"}])
+    log.upsert("東京", [{"会社名": "B", "所在地": "千代田", "取得日時": "2026-12-05 10:00"}])
+    assert _next_region_index(log, cfg.regions) == cfg.regions.index("東京") + 1
+    assert _done_from_log(log, cfg.regions) == {"A|札幌", "B|千代田"}

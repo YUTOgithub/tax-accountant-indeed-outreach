@@ -16,7 +16,7 @@ from .config import ROOT, load_config, now_jst
 from .fetcher import SiteFetcher
 from .guardrails import ErrorRateMonitor, StopRun
 from .leads import load_leads, next_batch
-from .logstore import LocalCsvLog
+from .logstore import LocalCsvLog, row_key
 from .state import State
 
 
@@ -31,18 +31,38 @@ def open_log(cfg, state: State):
     return LocalCsvLog(ROOT / "out")
 
 
+def _done_from_log(log, regions) -> set[str]:
+    """記録済みの事務所（会社名|所在地）。クラウド実行でも二重処理しないための判定基準。"""
+    return {row_key(r) for region in regions for r in log.read_all(region)}
+
+
+def _next_region_index(log, regions) -> int:
+    """記録上の最新の取得日時の地域の次を返す（記録がなければ先頭）。"""
+    best_ts, best_i = "", None
+    for i, region in enumerate(regions):
+        for r in log.read_all(region):
+            ts = r.get("取得日時", "")
+            if ts and ts > best_ts:
+                best_ts, best_i = ts, i
+    return 0 if best_i is None else (best_i + 1) % len(regions)
+
+
 def collect(args) -> int:
     cfg = load_config(args.config)
     state = State.load(Path(args.state))
     leads = load_leads(Path(args.input))
     log = open_log(cfg, state) if not args.no_log else None
+    done = set(state.done_leads)
+    cursor = state.region_cursor
+    if log:
+        done |= _done_from_log(log, cfg.regions)
+        cursor = _next_region_index(log, cfg.regions)
     monitor = ErrorRateMonitor(cfg.http.error_rate_threshold, cfg.http.error_rate_min_samples)
     collector = Collector(SiteFetcher(cfg, monitor), cfg)
 
     code = 0
     for _ in range(args.rounds):
-        region, batch = next_batch(leads, cfg.regions, state.region_cursor, state.done_leads,
-                                   cfg.list_source.per_region)
+        region, batch = next_batch(leads, cfg.regions, cursor, done, cfg.list_source.per_region)
         if not batch:
             print(f"【{region}】の未処理リストがありません。Claude に「{region}で10件リストを作って」と依頼してください。")
             break
@@ -53,6 +73,7 @@ def collect(args) -> int:
                 res = collector.collect(lead)
                 rows.append(res.to_row(now_jst().strftime("%Y-%m-%d %H:%M")))
                 state.done_leads.add(lead.key)
+                done.add(lead.key)
                 print(f"  - {lead.name}: {res.method}{'（お断りあり）' if res.refusal else ''}")
         except StopRun as e:
             print(f"【停止】{e.reason}。ここまでの結果を保存します。")
@@ -62,10 +83,11 @@ def collect(args) -> int:
         if code:
             state.save()
             break
-        state.region_cursor = (state.region_cursor + 1) % len(cfg.regions)
+        cursor = (cursor + 1) % len(cfg.regions)
+        state.region_cursor = cursor
         state.save()
 
-    print(f"次の地域: {cfg.regions[state.region_cursor % len(cfg.regions)]}")
+    print(f"次の地域: {cfg.regions[cursor % len(cfg.regions)]}")
     if log:
         print(f"記録先: {log.location}")
     return code
