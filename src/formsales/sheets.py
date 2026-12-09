@@ -7,11 +7,16 @@ from .state import State
 class SheetsLog:
     """1つのスプレッドシートに、地域ごとのタブを作って記録する。無ければ自動作成して共有する。"""
 
-    def __init__(self, creds_path: str, title: str, state: State, regions: list[str],
-                 sheet_id: str | None = None, share_with: str | None = None):
+    def __init__(self, creds_path: str | None, title: str, state: State, regions: list[str],
+                 sheet_id: str | None = None, share_with: str | None = None,
+                 creds_json: str | None = None):
         import gspread
 
-        gc = gspread.service_account(filename=creds_path)
+        if creds_json:  # クラウド実行: 環境変数の JSON を使う（ファイルは不要）
+            import json
+            gc = gspread.service_account_from_dict(json.loads(creds_json))
+        else:
+            gc = gspread.service_account(filename=creds_path)
         sheet_id = sheet_id or state.sheet_id
         if sheet_id:
             self.sh = gc.open_by_key(sheet_id)

@@ -21,13 +21,16 @@ from .state import State
 
 
 def open_log(cfg, state: State):
+    creds_json = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON", "")
     creds = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "")
     path = ROOT / creds  # 絶対パスならそのまま
-    if creds and path.exists():
+    if creds_json or (creds and path.exists()):
         from .sheets import SheetsLog
-        return SheetsLog(str(path), cfg.log.title, state, regions=cfg.regions,
+        return SheetsLog(str(path) if creds and not creds_json else None, cfg.log.title, state,
+                         regions=cfg.regions,
                          sheet_id=os.environ.get("SHEET_ID") or None,
-                         share_with=os.environ.get("SHARE_WITH_EMAIL") or None)
+                         share_with=os.environ.get("SHARE_WITH_EMAIL") or None,
+                         creds_json=creds_json or None)
     return LocalCsvLog(ROOT / "out")
 
 
